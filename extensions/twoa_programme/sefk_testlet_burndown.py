@@ -24,6 +24,90 @@ def _day(value: Any) -> date | None:
         return None
 
 
+class WorkingCalendar:
+    """Which days count as working days: chosen weekdays minus named break ranges.
+
+    The default (no config) treats every calendar day as a working day, which is the original
+    burndown behaviour, so reports built without a calendar are unchanged.
+    """
+
+    def __init__(
+        self,
+        workdays: Any = range(7),
+        ranges: Any = (),
+    ) -> None:
+        self.workdays = frozenset(int(d) for d in workdays)
+        self.ranges = tuple((start, end, label) for start, end, label in ranges)
+        if not self.workdays or not self.workdays <= set(range(7)):
+            raise ValueError("workdays must be a non-empty set of weekday numbers 0 (Mon) to 6 (Sun)")
+
+    @property
+    def every_day(self) -> bool:
+        return len(self.workdays) == 7 and not self.ranges
+
+    def is_working(self, day: date) -> bool:
+        return day.weekday() in self.workdays and not any(s <= day <= e for s, e, _label in self.ranges)
+
+    def count(self, after: date, through: date) -> int:
+        """Working days in the half-open span (after, through]."""
+        total = 0
+        day = after + timedelta(days=1)
+        while day <= through:
+            if self.is_working(day):
+                total += 1
+            day += timedelta(days=1)
+        return total
+
+    def add(self, day: date, working_days: int) -> date:
+        """The date reached after ``working_days`` more working days (0 returns ``day``)."""
+        remaining = max(0, working_days)
+        current = day
+        while remaining:
+            current += timedelta(days=1)
+            if self.is_working(current):
+                remaining -= 1
+        return current
+
+
+def parse_working_calendar(config: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Validate calendar config and return the normalised form stored on the payload.
+
+    Shape: ``{"workdays": [0, 1, 2, 3, 4], "nonWorkingRanges": [{"start": "2026-12-24",
+    "end": "2027-01-08", "label": "Christmas and New Year break"}]}``. ``None`` means no calendar.
+    """
+    if config is None:
+        return None
+    workdays = config.get("workdays", [0, 1, 2, 3, 4])
+    if not isinstance(workdays, list) or not workdays or any(
+        not isinstance(d, int) or isinstance(d, bool) or not 0 <= d <= 6 for d in workdays
+    ):
+        raise ValueError("workingCalendar.workdays must be a non-empty list of weekday numbers 0 (Mon) to 6 (Sun)")
+    ranges: list[dict[str, str]] = []
+    for item in config.get("nonWorkingRanges") or []:
+        start, end = _day(item.get("start")), _day(item.get("end"))
+        label = str(item.get("label") or "").strip()
+        if start is None or end is None or end < start:
+            raise ValueError(f"nonWorkingRanges entries need valid ISO start and end dates with end on or after start: {item!r}")
+        if not label:
+            raise ValueError(f"nonWorkingRanges entries need a label: {item!r}")
+        ranges.append({"start": start.isoformat(), "end": end.isoformat(), "label": label})
+    return {"workdays": sorted(set(workdays)), "nonWorkingRanges": ranges}
+
+
+def _calendar(payload_or_config: dict[str, Any] | None) -> WorkingCalendar:
+    """Calendar for a payload's ``workingCalendar`` (every day working when absent)."""
+    raw = (payload_or_config or {}).get("workingCalendar")
+    if not raw:
+        return WorkingCalendar()
+    return WorkingCalendar(
+        raw.get("workdays", range(7)),
+        [
+            (_day(r["start"]), _day(r["end"]), str(r.get("label") or ""))
+            for r in raw.get("nonWorkingRanges") or []
+        ],
+    )
+
+
 _TERMINAL_STATUS_NAMES = frozenset({"passed", "rejected", "deferred"})
 
 
@@ -233,7 +317,9 @@ def _run_rate_metrics(payload: dict[str, Any]) -> tuple[float, float, float | No
         for row in payload.get("daily") or []
         if (day := _day(row.get("date"))) is not None and start <= day <= as_of
     )
-    elapsed_days = (as_of - start).days + 1
+    calendar = _calendar(payload)
+    # Working days from the start date through as_of (calendar days when no calendar is set).
+    elapsed_days = calendar.count(start - timedelta(days=1), as_of)
     run_rate = executed / elapsed_days if elapsed_days > 0 else 0.0
     passed = sum(
         int(row.get("passed") or 0)
@@ -248,7 +334,8 @@ def _run_rate_metrics(payload: dict[str, Any]) -> tuple[float, float, float | No
     elif due is None or as_of > due:
         required_rate = None
     else:
-        days_remaining = max(1, (due - as_of).days)
+        # Working days left after as_of up to and including the due date.
+        days_remaining = max(1, calendar.count(as_of, due))
         required_rate = remaining / days_remaining
     return run_rate, successful_rate, required_rate
 
@@ -282,8 +369,15 @@ def build_sefk_testlet_burndown_payload(
     ideal_start: date | str,
     ideal_end: date | str,
     as_of: date | str | None = None,
+    working_calendar: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Replay Jira resolution and Rejected-status changes with the ideal-pace window."""
+    """Replay Jira resolution and Rejected-status changes with the ideal-pace window.
+
+    ``working_calendar`` (see ``parse_working_calendar``) makes pace, forecast and the ideal line
+    count working days only; without it every calendar day counts, as before.
+    """
+    calendar_config = parse_working_calendar(working_calendar)
+    calendar = _calendar({"workingCalendar": calendar_config})
     end = _day(as_of) if as_of is not None else datetime.now(NZ_TZ).date()
     if end is None:
         raise ValueError("as_of must be a valid ISO date")
@@ -402,6 +496,7 @@ def build_sefk_testlet_burndown_payload(
 
     if earliest is None:
         return {
+            "workingCalendar": calendar_config,
             "asOf": end.isoformat(),
             "startDate": end.isoformat(),
             "totalTestlets": 0,
@@ -444,7 +539,7 @@ def build_sefk_testlet_burndown_payload(
         )
         current_day = date.fromordinal(current_day.toordinal() + 1)
 
-    elapsed_days = max(1, (end - ideal_start_day).days + 1)
+    elapsed_days = max(1, calendar.count(ideal_start_day - timedelta(days=1), end))
     successful_completions = sum(
         row["passed"]
         for row in daily
@@ -452,11 +547,12 @@ def build_sefk_testlet_burndown_payload(
     )
     successful_rate = successful_completions / elapsed_days
     forecast_day = (
-        end + timedelta(days=ceil(remaining_count / successful_rate))
+        calendar.add(end, ceil(remaining_count / successful_rate))
         if remaining_count and successful_rate > 0
         else end if remaining_count == 0 else None
     )
     return {
+        "workingCalendar": calendar_config,
         "asOf": end.isoformat(),
         "startDate": earliest.isoformat(),
         "totalTestlets": issue_count,
@@ -491,6 +587,7 @@ def _render_svg(
     daily = payload.get("daily") or []
     if not daily:
         return f'<p class="empty">No {html.escape(test_type)} Testlets found in SEFK.</p>'
+    calendar = _calendar(payload)
 
     width, height = 1000, 380
     left, right, top, bottom = 64, 24, 42, 48
@@ -540,6 +637,20 @@ def _render_svg(
             )
         weekend_day += timedelta(days=1)
     weekend_bands = "".join(weekend_rects)
+    break_rects: list[str] = []
+    for break_start, break_end, break_label in calendar.ranges:
+        band_start = max(break_start, chart_start)
+        band_end = min(break_end + timedelta(days=1), chart_end)
+        if band_end <= band_start:
+            continue
+        band_x = point(band_start, 0)[0]
+        band_width = point(band_end, 0)[0] - band_x
+        break_rects.append(
+            f'<rect x="{band_x:.1f}" y="{top}" width="{band_width:.1f}" height="{plot_height}" '
+            f'class="break-band"><title>{html.escape(break_label)}: '
+            f'{break_start.isoformat()} to {break_end.isoformat()} (not working days)</title></rect>'
+        )
+    break_bands = "".join(break_rects)
 
     actual_points = " ".join(
         f"{point(_day(row['date']) or chart_start, value)[0]:.1f},"
@@ -597,10 +708,19 @@ def _render_svg(
         _actual_point_markup(row, value)
         for row, value in zip(visible_daily, values)
     )
-    ideal_points = (
-        f"{point(ideal_start_day, ideal_start_remaining)[0]:.1f},"
-        f"{point(ideal_start_day, ideal_start_remaining)[1]:.1f} "
-        f"{point(ideal_end_day, 0)[0]:.1f},{point(ideal_end_day, 0)[1]:.1f}"
+    ideal_total_working = calendar.count(ideal_start_day, ideal_end_day)
+    if calendar.every_day or ideal_total_working == 0:
+        ideal_vertices = [(ideal_start_day, float(ideal_start_remaining)), (ideal_end_day, 0.0)]
+    else:
+        # Progress follows working days, so the line is flat over weekends and breaks.
+        ideal_vertices = []
+        ideal_day = ideal_start_day
+        while ideal_day <= ideal_end_day:
+            done = calendar.count(ideal_start_day, ideal_day)
+            ideal_vertices.append((ideal_day, ideal_start_remaining * (1 - done / ideal_total_working)))
+            ideal_day += timedelta(days=1)
+    ideal_points = " ".join(
+        f"{point(day, value)[0]:.1f},{point(day, value)[1]:.1f}" for day, value in ideal_vertices
     )
     ticks = _y_axis_ticks(total_count)
     y_grid = "".join(
@@ -662,6 +782,7 @@ def _render_svg(
         f'aria-label="{html.escape(test_type)} Testlets remaining from {start_label} to {end_label}; '
         f'target completion {ideal_end_label}; ideal pace from {ideal_start_label} to {ideal_end_label}">'
         f'<g class="weekends">{weekend_bands}</g>'
+        f'<g class="breaks">{break_bands}</g>'
         f'<g class="axis-labels">{y_grid}{x_axis}</g>'
         f'<polyline points="{ideal_points}" class="ideal" />'
         f'<polyline points="{actual_points}" class="actual" />'
@@ -698,6 +819,21 @@ def build_sefk_testlet_burndown_html(
     run_rate, successful_rate, required_run_rate = _run_rate_metrics(payload)
     run_rate_text = f"{run_rate:.1f}"
     successful_rate_text = f"{successful_rate:.1f}"
+    calendar = _calendar(payload)
+    if calendar.every_day:
+        day_unit = "day"
+        calendar_note = ""
+    else:
+        day_unit = "working day"
+        weekdays = "Monday to Friday" if calendar.workdays == frozenset(range(5)) else "the configured weekdays"
+        breaks = "".join(
+            f" {html.escape(label)} ({start.isoformat()} to {end.isoformat()}) is not counted."
+            for start, end, label in calendar.ranges
+        )
+        calendar_note = (
+            f" Pace, required rate, forecast and the ideal line count working days only ({weekdays});"
+            f" the ideal line is flat on weekends and breaks.{breaks}"
+        )
     if required_run_rate is None:
         required_run_rate_text = "Past due"
     else:
@@ -743,6 +879,7 @@ def build_sefk_testlet_burndown_html(
     .metric strong {{ display: block; font-size: 27px; line-height: 1.05; font-variant-numeric: tabular-nums; }}
     .metric span {{ display: block; margin-top: 7px; color: var(--muted); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }}
     .weekend-band {{ fill: #e8ebef; }}
+    .break-band {{ fill: #d6dbe3; }}
     .week-tick {{ stroke: var(--muted); stroke-width: 1; }}
     .actual {{ fill: none; stroke: var(--series-actual); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }}
     .forecast-trend {{ fill: none; stroke: var(--series-forecast); stroke-width: 2.5; stroke-dasharray: 3 5; stroke-linejoin: round; }}
@@ -785,9 +922,9 @@ def build_sefk_testlet_burndown_html(
             <div class="metric"><strong>{int(payload.get("failedTestlets") or 0)}</strong><span>Failed (within Remaining)</span></div>
             <div class="metric"><strong>{int(payload.get("blockedTestlets") or 0)}</strong><span>Blocked (flagged Impediment)</span></div>
             <div class="metric"><strong>{int(payload.get("totalTestlets") or 0)}</strong><span>{safe_test_type} Testlets in scope</span></div>
-            <div class="metric"><strong>{run_rate_text}</strong><span>Execution attempts/day</span></div>
-            <div class="metric"><strong>{successful_rate_text}</strong><span>Successful completions/day</span></div>
-            <div class="metric"><strong>{required_run_rate_text}</strong><span>Required completion rate (tests/day)</span></div>
+            <div class="metric"><strong>{run_rate_text}</strong><span>Execution attempts/{day_unit}</span></div>
+            <div class="metric"><strong>{successful_rate_text}</strong><span>Successful completions/{day_unit}</span></div>
+            <div class="metric"><strong>{required_run_rate_text}</strong><span>Required completion rate (tests/{day_unit})</span></div>
     </section>
     <figure>
             <div class="chart-layout">
@@ -807,7 +944,7 @@ def build_sefk_testlet_burndown_html(
                 </figcaption>
             </div>
     </figure>
-        <p class="foot">Scope: <a href="https://twoa.atlassian.net/issues/?jql={jql}" target="_blank" rel="noopener">{scope_description}</a>. Terminal outcomes are Passed, Rejected, or Deferred. Rejected and Deferred are out of active scope; Failed remains in Remaining. Blocked counts Testlets flagged as an Impediment. Execution attempts include Passed and Failed transitions; forecast completion and required pace use Passed transitions only. Ideal pace starts at the initial scope on {safe_bounds_issue_key}'s Start date and reaches zero on its Due date. Generated {generated}.</p>
+        <p class="foot">Scope: <a href="https://twoa.atlassian.net/issues/?jql={jql}" target="_blank" rel="noopener">{scope_description}</a>. Terminal outcomes are Passed, Rejected, or Deferred. Rejected and Deferred are out of active scope; Failed remains in Remaining. Blocked counts Testlets flagged as an Impediment. Execution attempts include Passed and Failed transitions; forecast completion and required pace use Passed transitions only. Ideal pace starts at the initial scope on {safe_bounds_issue_key}'s Start date and reaches zero on its Due date.{calendar_note} Generated {generated}.</p>
   </main>
 </body>
 </html>

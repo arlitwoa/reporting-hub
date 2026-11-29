@@ -1,0 +1,15 @@
+{
+  "workdays": [0, 1, 2, 3, 4],
+  "nonWorkingRanges": [
+    {
+      "start": "2026-12-24",
+      "end": "2027-01-08",
+      "label": "Christmas and New Year break"
+    }
+  ],
+  "notes": [
+    "Used by the SEFK Testlet burndowns: pace, required rate, forecast and the ideal line count working days only (workdays are weekday numbers, 0 = Monday).",
+    "The break comes from the SEF Release Plan: End to End | Testing runs 30 Nov to 23 Dec, pauses 24 Dec to 8 Jan and resumes 11 Jan to 29 Jan (33 working days).",
+    "Wellington Anniversary (25 Jan 2027) is deliberately left as a working day to match the plan. Add a range here if the team decides otherwise."
+  ]
+}
