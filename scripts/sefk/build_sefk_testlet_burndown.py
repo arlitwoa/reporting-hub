@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from datetime import datetime
@@ -37,6 +38,7 @@ START_DATE_FIELD = "customfield_10015"
 END_DATE_FIELD = "duedate"
 UNIT_REPORT_PATH = _REPO_ROOT / "docs" / "sefk" / "testlet-burndown.html"
 CACHE_PATH = _REPO_ROOT / "output" / "sefk-testlet-burndown-changelog-cache.json"
+CALENDAR_PATH = _REPO_ROOT / "config" / "sefk-working-calendar.json"
 NZ_TZ = ZoneInfo("Pacific/Auckland")
 
 
@@ -53,6 +55,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Include System Integration Testlets outside the current-engine filter.",
     )
     parser.add_argument("--output", type=Path, default=None, help="Override the HTML output path.")
+    parser.add_argument(
+        "--calendar",
+        type=Path,
+        default=CALENDAR_PATH,
+        help="Working-day calendar (weekdays and break ranges). Use --no-calendar to count every day.",
+    )
+    parser.add_argument("--no-calendar", action="store_true", help="Count every calendar day, as the report did before.")
     args = parser.parse_args(argv)
 
     test_type = args.test_type.strip()
@@ -66,6 +75,9 @@ def main(argv: list[str] | None = None) -> int:
     report_path = UNIT_REPORT_PATH if test_type == "Unit" else (
         _REPO_ROOT / "docs" / "sefk" / f"{test_type.lower().replace(' ', '-')}-testlet-burndown.html"
     )
+    working_calendar = None
+    if not args.no_calendar:
+        working_calendar = json.loads(args.calendar.read_text(encoding="utf-8"))
     adapter = AtlassianAdapter.from_profile(args.profile, os.environ["ARTIFACT_PROFILES_DIR"])
     fields = [
         "created",
@@ -138,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
         changelogs,
         ideal_start=str(ideal_start),
         ideal_end=str(ideal_end),
+        working_calendar=working_calendar,
     )
     generated = datetime.now(NZ_TZ).strftime("%d %b %Y %H:%M %Z")
     document = build_sefk_testlet_burndown_html(
