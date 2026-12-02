@@ -347,7 +347,7 @@ def _actual_point_label(
     test_type: str,
 ) -> str:
     point_day = _day(row.get("date"))
-    date_label = point_day.strftime("%d %b %Y").lstrip("0") if point_day else "Unknown date"
+    date_label = point_day.strftime("%d %b %Y") if point_day else "Unknown date"
     noun = "Testlet" if value == 1 else "Testlets"
     return (
         f"{date_label}: {value} of {total_count} {test_type} {noun} remaining\n"
@@ -576,7 +576,7 @@ _FORECAST_AXIS_MARGIN_DAYS = 14
 # Upper bound on x-axis date labels before the tick spacing is widened.
 _MAX_X_TICKS = 10
 # Keeps an intermediate tick label clear of the right-aligned label at the axis end.
-_MIN_END_TICK_GAP_PX = 64
+_MIN_END_TICK_GAP_PX = 72
 
 
 def _render_svg(
