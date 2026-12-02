@@ -347,7 +347,7 @@ def _actual_point_label(
     test_type: str,
 ) -> str:
     point_day = _day(row.get("date"))
-    date_label = point_day.strftime("%d %b %Y").lstrip("0") if point_day else "Unknown date"
+    date_label = point_day.strftime("%d %b %Y") if point_day else "Unknown date"
     noun = "Testlet" if value == 1 else "Testlets"
     return (
         f"{date_label}: {value} of {total_count} {test_type} {noun} remaining\n"
@@ -575,6 +575,8 @@ def build_sefk_testlet_burndown_payload(
 _FORECAST_AXIS_MARGIN_DAYS = 14
 # Upper bound on x-axis date labels before the tick spacing is widened.
 _MAX_X_TICKS = 10
+# Keeps an intermediate tick label clear of the right-aligned label at the axis end.
+_MIN_END_TICK_GAP_PX = 72
 
 
 def _render_svg(
@@ -648,7 +650,7 @@ def _render_svg(
         break_rects.append(
             f'<rect x="{band_x:.1f}" y="{top}" width="{band_width:.1f}" height="{plot_height}" '
             f'class="break-band"><title>{html.escape(break_label)}: '
-            f'{break_start.isoformat()} to {break_end.isoformat()} (not working days)</title></rect>'
+            f'{break_start.strftime("%d %b %Y")} to {break_end.strftime("%d %b %Y")} (not working days)</title></rect>'
         )
     break_bands = "".join(break_rects)
 
@@ -695,7 +697,7 @@ def _render_svg(
             f"https://twoa.atlassian.net/issues/?jql={resolved_jql}",
             quote=True,
         )
-        link_label = html.escape(f"Open terminal {test_type} Testlets for {point_day.isoformat()} in Jira")
+        link_label = html.escape(f"Open terminal {test_type} Testlets for {point_day.strftime('%d %b %Y')} in Jira")
         return (
             f'<a href="{href}" target="_blank" rel="noopener" tabindex="0" '
             f'class="actual-point-link" aria-label="{link_label}">'
@@ -733,7 +735,7 @@ def _render_svg(
     # Weekly ticks, widened to a multiple of weeks so long spans keep readable labels.
     tick_step = timedelta(days=7 * max(1, ceil(chart_span / 7 / _MAX_X_TICKS)))
     next_tick = chart_start + tick_step
-    while next_tick < chart_end - timedelta(days=3):
+    while point(next_tick, 0)[0] < point(chart_end, 0)[0] - _MIN_END_TICK_GAP_PX:
         x_ticks.append(next_tick)
         next_tick += tick_step
     if chart_end != chart_start:
@@ -748,11 +750,11 @@ def _render_svg(
         f'{day.day} {day.strftime("%b")}</text>'
         for day in x_ticks
     )
-    start_label = html.escape(chart_start.isoformat())
-    end_label = html.escape(chart_end.isoformat())
-    ideal_start_label = html.escape(ideal_start_day.isoformat())
-    ideal_end_label = html.escape(ideal_end_day.isoformat())
-    forecast_label = html.escape(forecast_day.isoformat()) if forecast_day else ""
+    start_label = html.escape(chart_start.strftime("%d %b %Y"))
+    end_label = html.escape(chart_end.strftime("%d %b %Y"))
+    ideal_start_label = html.escape(ideal_start_day.strftime("%d %b %Y"))
+    ideal_end_label = html.escape(ideal_end_day.strftime("%d %b %Y"))
+    forecast_label = html.escape(forecast_day.strftime("%d %b %Y")) if forecast_day else ""
     forecast_marker = ""
     if forecast_day is not None:
         if forecast_off_chart:
@@ -770,11 +772,11 @@ def _render_svg(
             f'class="forecast-label">{forecast_text}</text>'
         )
     target_x = point(ideal_end_day, 0)[0]
-    target_label = html.escape(f"Target {ideal_end_day.day} {ideal_end_day.strftime('%b')}")
+    target_label = html.escape(f"Target {ideal_end_day.strftime('%d %b %Y')}")
     target_marker = (
         f'<line x1="{target_x:.1f}" y1="{top}" x2="{target_x:.1f}" '
         f'y2="{height-bottom}" class="target-marker" />'
-        f'<text x="{target_x:.1f}" y="{top-20}" text-anchor="middle" '
+        f'<text x="{target_x:.1f}" y="{top-24}" text-anchor="middle" '
         f'class="target-label">{target_label}</text>'
     )
     return (
@@ -805,7 +807,8 @@ def build_sefk_testlet_burndown_html(
     include_all_engine_versions: bool = False,
 ) -> str:
     generated = html.escape(generated_on or datetime.now().strftime("%d %b %Y"))
-    as_of = html.escape(str(payload.get("asOf") or ""))
+    as_of_day = _day(payload.get("asOf"))
+    as_of = html.escape(as_of_day.strftime("%d %b %Y") if as_of_day else str(payload.get("asOf") or ""))
     ideal_start = html.escape(str(payload.get("idealStartDate") or ""))
     ideal_end = html.escape(str(payload.get("idealEndDate") or ""))
     safe_test_type = html.escape(test_type)
@@ -827,7 +830,7 @@ def build_sefk_testlet_burndown_html(
         day_unit = "working day"
         weekdays = "Monday to Friday" if calendar.workdays == frozenset(range(5)) else "the configured weekdays"
         breaks = "".join(
-            f" {html.escape(label)} ({start.isoformat()} to {end.isoformat()}) is not counted."
+            f" {html.escape(label)} ({start.strftime('%d %b %Y')} to {end.strftime('%d %b %Y')}) is not counted."
             for start, end, label in calendar.ranges
         )
         calendar_note = (
