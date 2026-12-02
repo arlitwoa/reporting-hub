@@ -124,7 +124,7 @@ class SefkTestletBurndownTests(unittest.TestCase):
 
         self.assertIn("<h1>End to End | End to End | Testlet Burndown</h1>", document)
         self.assertIn('<polyline points="" class="actual" />', document)
-        self.assertIn("Target 5 Mar", document)
+        self.assertIn("Target 05 Mar 2027", document)
 
     def test_y_axis_top_tick_equals_scoped_total(self) -> None:
         self.assertEqual(_y_axis_ticks(82), (0, 41, 82))
@@ -305,8 +305,8 @@ class SefkTestletBurndownTests(unittest.TestCase):
         self.assertNotIn('class="actual-label"', document)
         self.assertNotIn('class="as-of-marker"', document)
         self.assertIn('class="target-marker"', document)
-        self.assertIn("Target 9 Oct", document)
-        self.assertIn('y="22" text-anchor="middle" class="target-label"', document)
+        self.assertIn("Target 09 Oct 2026", document)
+        self.assertIn('y="18" text-anchor="middle" class="target-label"', document)
         self.assertNotIn('class="forecast-label"', document)
         self.assertIn('class="weekend-band"', document)
         self.assertIn(".weekend-band { fill: #e8ebef; }", document)
@@ -314,7 +314,7 @@ class SefkTestletBurndownTests(unittest.TestCase):
         self.assertIn(">1 Oct</text>", document)
         self.assertIn(">9 Oct</text>", document)
         self.assertIn("Ideal pace", document)
-        self.assertIn("Unit Testlets remaining from 2026-10-01 to 2026-10-09", document)
+        self.assertIn("Unit Testlets remaining from 01 Oct 2026 to 09 Oct 2026", document)
 
     def test_html_contains_summary_and_burndown_series(self) -> None:
         payload = build_sefk_testlet_burndown_payload(
@@ -695,8 +695,8 @@ class SefkTestletBurndownTests(unittest.TestCase):
         self.assertIn("azure-integration-services", document)
         self.assertIn("cf%5B10079%5D%20%3D%20%22azure-integration-services%22", document)
         self.assertIn("SEFK-1216's Start date", document)
-        self.assertIn("2026-10-05 to 2026-10-23", document)
-        self.assertIn("System Integration Testlets remaining from 2026-10-05 to 2026-10-23", document)
+        self.assertIn("05 Oct 2026 to 23 Oct 2026", document)
+        self.assertIn("System Integration Testlets remaining from 05 Oct 2026 to 23 Oct 2026", document)
         self.assertIn("filter%20%3D%20smart-project-sefk", document)
         self.assertIn("status%20in%20%28%22To%20Do%22", document)
         self.assertIn("cf%5B10079%5D%20%3D%20%22azure-integration-services%22", document)
@@ -744,8 +744,8 @@ class SefkTestletBurndownTests(unittest.TestCase):
         )
 
         # Axis stops two weeks past the target, not at the forecast date.
-        self.assertIn("from 2026-10-05 to 2026-11-06;", document)
-        self.assertIn("Forecast 2028-09-03 (off chart)", document)
+        self.assertIn("from 05 Oct 2026 to 06 Nov 2026;", document)
+        self.assertIn("Forecast 03 Sep 2028 (off chart)", document)
         self.assertLessEqual(document.count('class="week-tick"'), 11)
         # The forecast line is clipped at the right edge of the plot (x = 976), above zero.
         match = re.search(r'<polyline points="([^"]+)" class="forecast-trend"', document)
@@ -772,9 +772,9 @@ class SefkTestletBurndownTests(unittest.TestCase):
 
         # Forecast 28 Oct is after the 23 Oct target, so the axis extends 5 days past it.
         self.assertEqual(payload["forecastDate"], "2026-10-28")
-        self.assertIn("from 2026-10-05 to 2026-11-02;", document)
+        self.assertIn("from 05 Oct 2026 to 02 Nov 2026;", document)
         self.assertNotIn("(off chart)", document)
-        self.assertIn("Forecast 2026-10-28", document)
+        self.assertIn("Forecast 28 Oct 2026", document)
 
     def test_forecast_axis_cap_boundary_is_monotonic(self) -> None:
         base = self._slow_pace_payload(passed=1)
@@ -789,10 +789,10 @@ class SefkTestletBurndownTests(unittest.TestCase):
             )
             with self.subTest(forecast=forecast):
                 self.assertEqual("(off chart)" in document, off_chart)
-                axis_ends[forecast] = re.search(r"from 2026-10-05 to (\d{4}-\d{2}-\d{2});", document).group(1)
+                axis_ends[forecast] = re.search(r"from 05 Oct 2026 to (\d{2} \w{3} \d{4});", document).group(1)
 
         # Axis never shrinks as the forecast gets worse and stops at target + 14 days.
-        self.assertEqual(axis_ends, {"2026-11-05": "2026-11-06", "2026-11-06": "2026-11-06", "2026-11-07": "2026-11-06"})
+        self.assertEqual(axis_ends, {"2026-11-05": "06 Nov 2026", "2026-11-06": "06 Nov 2026", "2026-11-07": "06 Nov 2026"})
 
     def test_default_as_of_is_nz_today_not_utc_today(self) -> None:
         # 14 Oct 07:06 NZDT is still 13 Oct 18:06 UTC (as on a CI runner).

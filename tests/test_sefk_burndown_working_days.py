@@ -198,10 +198,10 @@ class WorkingDayChartTests(unittest.TestCase):
     def test_break_is_shaded_and_explained(self) -> None:
         document = self._document()
         self.assertIn('class="break-band"', document)
-        self.assertIn("Christmas and New Year break: 2026-12-24 to 2027-01-08 (not working days)", document)
+        self.assertIn("Christmas and New Year break: 24 Dec 2026 to 08 Jan 2027 (not working days)", document)
         self.assertIn("Required completion rate (tests/working day)</span>", document)
         self.assertIn(">17.5</strong>", document)
-        self.assertIn("Christmas and New Year break (2026-12-24 to 2027-01-08) is not counted.", document)
+        self.assertIn("Christmas and New Year break (24 Dec 2026 to 08 Jan 2027) is not counted.", document)
 
 
 if __name__ == "__main__":
