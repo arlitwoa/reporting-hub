@@ -11,10 +11,9 @@ on:
       - pyproject.toml
       - .github/workflows/github-pages-reports.yml
   schedule:
-    # Every 30 minutes, Mon–Fri 07:00–19:00 NZ (Pacific/Auckland)
-    - cron: "0,30 7-18 * * 1-5"
-      timezone: Pacific/Auckland
-    - cron: "0 19 * * 1-5"
+    # Hourly, every day, NZ wall clock. Minute 17 avoids GitHub's busy :00/:30 slots
+    # so scheduled ticks are less likely to be delayed or dropped.
+    - cron: "17 * * * *"
       timezone: Pacific/Auckland
   workflow_dispatch:
 
