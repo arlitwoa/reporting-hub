@@ -9,7 +9,7 @@ This repository depends on `barlconz-artifact-core` and runs report refresh in b
 
 ## Decision
 
-Use a pinned Artifact core version (`0.2.1`) consistently across:
+Use a pinned Artifact core version (`0.2.7`) consistently across:
 
 1. `pyproject.toml` runtime dependency declaration
 2. `README.md` local setup instructions
