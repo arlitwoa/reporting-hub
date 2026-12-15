@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KPMG E2E Defect Aging</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --ink: #172b4d;
+      --muted: #5e6c84;
+      --accent: #0052cc;
+      --card: #ffffff;
+      --line: #dfe1e6;
+      --warn: #974f0c;
+      --bad: #de350b;
+    }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 15% 0%, #e9f2ff 0%, var(--bg) 42%);
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    h1 { margin: 0 0 6px; font-size: 28px; }
+    h2 { margin: 28px 0 10px; font-size: 18px; }
+    .sub { color: var(--muted); margin: 0 0 18px; line-height: 1.45; }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin: 18px 0 8px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 2px 12px rgba(9, 30, 66, 0.06);
+    }
+    .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .v { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .heat, .issues {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .heat th, .heat td, .issues th, .issues td {
+      text-align: left;
+      padding: 8px 10px;
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+      vertical-align: top;
+    }
+    .heat thead th, .issues thead th {
+      background: #f7f8fa;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .heat td.n, .issues td.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .heat th[scope='row'] { background: #fafbfc; white-space: nowrap; }
+    a { color: var(--accent); text-decoration: none; }
+    .badge-failed {
+      display: inline-block;
+      background: var(--bad);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-left: 6px;
+    }
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 8px 0 16px;
+    }
+    .footer { margin-top: 22px; color: var(--muted); font-size: 12px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>KPMG E2E Defect Aging</h1>
+    <p class="sub">
+      Project <strong>TWOA</strong> on gate-pd232 · issue type <strong>Defect</strong> ·
+      labels matching <strong>E2E-*</strong> (E2E-R9) ·
+      as of <strong>2026-12-16</strong> NZ ·
+      age = weekdays since created (weekends excluded; public holidays not applied)
+    </p>
+
+    <section class="meta">
+      <article class="card"><div class="k">Open (excl. Closed/Rejected)</div><div class="v">40</div></article>
+      <article class="card"><div class="k">Active (Fixing + Retest)</div><div class="v">36</div></article>
+      <article class="card"><div class="k">Priority High (active)</div><div class="v">2</div></article>
+      <article class="card"><div class="k">In Retest</div><div class="v">10</div></article>
+      <article class="card"><div class="k">Currently Reopened</div><div class="v">0</div></article>
+      <article class="card" style="border-color:#de350b"><div class="k">Ever failed retest</div><div class="v" style="color:#de350b">3</div></article>
+      <article class="card"><div class="k">Fail events (RETEST→REOPENED)</div><div class="v">3</div></article>
+      <article class="card"><div class="k">Median age (active, WD)</div><div class="v">2</div></article>
+      <article class="card"><div class="k">Parked (Deferred)</div><div class="v">4</div></article>
+    </section>
+
+    <h2>Ownership</h2>
+    <p class="note">
+      KPMG fixing = Open, In Progress, Reopened, Update Tenants, Validate Master Tenant ·
+      Testers retesting = Retest · Parked = Deferred
+    </p>
+    <section class="meta"><article class='card'><div class='k'>KPMG fixing</div><div class='v'>26</div></article><article class='card'><div class='k'>Testers retesting</div><div class='v'>10</div></article><article class='card'><div class='k'>Parked (Deferred)</div><div class='v'>4</div></article></section>
+
+    <h2>Aging heatmaps (active only)</h2>
+    <div class="grid-2">
+      <div>
+        <h2 style="margin-top:0">By Priority</h2>
+        <table class='heat'><thead><tr><th>Priority</th><th>0–2</th><th>3–5</th><th>6–10</th><th>11–20</th><th>21+</th></tr></thead><tbody><tr><th scope='row'>High</th><td class='n'>0</td><td class='n'>1</td><td class='n'>1</td><td class='n'>0</td><td class='n'>0</td></tr><tr><th scope='row'>Medium</th><td class='n'>6</td><td class='n'>3</td><td class='n'>0</td><td class='n'>0</td><td class='n'>0</td></tr><tr><th scope='row'>Low</th><td class='n'>14</td><td class='n'>5</td><td class='n'>6</td><td class='n'>0</td><td class='n'>0</td></tr></tbody></table>
+      </div>
+      <div>
+        <h2 style="margin-top:0">By Severity</h2>
+        <table class='heat'><thead><tr><th>Severity</th><th>0–2</th><th>3–5</th><th>6–10</th><th>11–20</th><th>21+</th></tr></thead><tbody><tr><th scope='row'>Major</th><td class='n'>9</td><td class='n'>3</td><td class='n'>3</td><td class='n'>0</td><td class='n'>0</td></tr><tr><th scope='row'>Minor</th><td class='n'>11</td><td class='n'>5</td><td class='n'>4</td><td class='n'>0</td><td class='n'>0</td></tr><tr><th scope='row'>Cosmetic</th><td class='n'>0</td><td class='n'>1</td><td class='n'>0</td><td class='n'>0</td><td class='n'>0</td></tr></tbody></table>
+      </div>
+    </div>
+    <p class="note">
+      Priority uses Jira Priority (High / Medium / Low). Severity uses field
+      customfield_10309 (e.g. Major / Minor / Cosmetic) — not the same scale.
+    </p>
+
+    <h2>Defects</h2>
+    <table class="issues">
+      <thead>
+        <tr>
+          <th>Key</th><th>Summary</th><th>Priority</th><th>Severity</th>
+          <th>Status</th><th>Owner</th><th>Age WD</th><th>Band</th>
+          <th>Assignee</th><th>E2E labels</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3733" target="_blank" rel="noopener">TWOA-3733</a></td><td>E2E: In the Contact Change, the Kaimahi is unable to add an instant messenger</td><td>Low</td><td>Minor</td><td>Update Tenants</td><td>KPMG fixing</td><td class='n'>9</td><td>6–10</td><td>Leydon, Brock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3734" target="_blank" rel="noopener">TWOA-3734</a></td><td>E2E: Recieving KiwiSaver Opt Out Date with Opt Out Date 1/01/2000 when running PAY01a while employee has not opted in KiwiSaver Scheme due to Default Configuration values in Datapay</td><td>Low</td><td>Minor</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>9</td><td>6–10</td><td>Leydon, Brock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3736" target="_blank" rel="noopener">TWOA-3736</a></td><td>E2E: HR Partner cannot find Manage Social Networks for a Kaimahi</td><td>Medium</td><td>Minor</td><td>Deferred</td><td>Parked (Deferred)</td><td class='n'>9</td><td>6–10</td><td>Janani Kannan</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3738" target="_blank" rel="noopener">TWOA-3738</a></td><td>E2E: Change Emergency Contacts: rescinded event does not reverse the emergency contact data on the worker profile</td><td>Medium</td><td>Minor</td><td>Deferred</td><td>Parked (Deferred)</td><td class='n'>9</td><td>6–10</td><td>Janani Kannan</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3755" target="_blank" rel="noopener">TWOA-3755</a></td><td>Salary change for part-time employee - doubled in Datapay</td><td>High</td><td>Major</td><td>Retest</td><td>Testers retesting</td><td class='n'>7</td><td>6–10</td><td>Sophie Pollock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3749" target="_blank" rel="noopener">TWOA-3749</a> <span class="badge-failed">1× fail</span></td><td>E2E: Personal email address did not integrate</td><td>Low</td><td>Minor</td><td>Retest</td><td>Testers retesting</td><td class='n'>7</td><td>6–10</td><td>Ngai, James</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3759" target="_blank" rel="noopener">TWOA-3759</a></td><td>E2E: Assign Pay Group Step Incorrectly Configured as Automatic Complete in Hiring Process</td><td>Low</td><td>Minor</td><td>Update Tenants</td><td>KPMG fixing</td><td class='n'>6</td><td>6–10</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3764" target="_blank" rel="noopener">TWOA-3764</a></td><td>Public Holiday Calendar - Multiple Regions</td><td>Low</td><td>Major</td><td>Retest</td><td>Testers retesting</td><td class='n'>6</td><td>6–10</td><td>Sophie Pollock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3766" target="_blank" rel="noopener">TWOA-3766</a></td><td>E2E: Payroll Partner Access to Compensation change (security group) and To Do Step to Payroll</td><td>Low</td><td>Major</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>6</td><td>6–10</td><td>Sophie Pollock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3770" target="_blank" rel="noopener">TWOA-3770</a></td><td>E2E: Post Job to external career site is cancelled automatically: no posting is created, and the Broadbean To Do is cancelled</td><td>High</td><td>Major</td><td>Deferred</td><td>Parked (Deferred)</td><td class='n'>5</td><td>3–5</td><td>Janani Kannan</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3768" target="_blank" rel="noopener">TWOA-3768</a></td><td>E2E: Tax IRD No. - Security &amp; Access</td><td>Low</td><td>Minor</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>5</td><td>3–5</td><td>Sophie Pollock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3773" target="_blank" rel="noopener">TWOA-3773</a></td><td>Emergency Contact Details - Casual  &amp;  Permanent Kaimahi</td><td>Low</td><td>Minor</td><td>Retest</td><td>Testers retesting</td><td class='n'>5</td><td>3–5</td><td>Sophie Pollock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3775" target="_blank" rel="noopener">TWOA-3775</a> <span class="badge-failed">1× fail</span></td><td>Workday Regional Holiday Not Present - Casual Kaimahi</td><td>Medium</td><td>Major</td><td>Retest</td><td>Testers retesting</td><td class='n'>5</td><td>3–5</td><td>Sophie Pollock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3779" target="_blank" rel="noopener">TWOA-3779</a></td><td>E2E: Payroll Transaction To Do Step Goes Unassigned During Contingent Worker Hire</td><td>Low</td><td>Minor</td><td>Retest</td><td>Testers retesting</td><td class='n'>4</td><td>3–5</td><td>Chandak, Riyashi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3784" target="_blank" rel="noopener">TWOA-3784</a></td><td>E2E: Change of Hours generates the &quot;All Employment Variations&quot; letter instead of the agreed &quot;Change of Hours&quot; letter, so the reduction-in-hours insurance and details of changes are missing</td><td>Low</td><td>Cosmetic</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>4</td><td>3–5</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3780" target="_blank" rel="noopener">TWOA-3780</a> <span class="badge-failed">1× fail</span></td><td>E2E: Assign Collective Agreement on the hire date: the compensation step loses the current pay and fails with &quot;Compensation Package is required&quot;</td><td>Medium</td><td>Minor</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>4</td><td>3–5</td><td>Reddy, Kondamareddy Saiasish</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3785" target="_blank" rel="noopener">TWOA-3785</a></td><td>E2E: &quot;Employee no longer eligible for CA/Union&quot; To Do fires on every Change Job, even when nothing affecting eligibility changed</td><td>Medium</td><td>Major</td><td>Retest</td><td>Testers retesting</td><td class='n'>4</td><td>3–5</td><td>Janani Kannan</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3795" target="_blank" rel="noopener">TWOA-3795</a></td><td>E2E : Request Compensation Change: a move onto a Red step skips the Compensation Partner approval when the current step is not Blue</td><td>High</td><td>Major</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>3</td><td>3–5</td><td>Janani Kannan</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3791" target="_blank" rel="noopener">TWOA-3791</a></td><td>E2E: Employee names / name changes</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>3</td><td>3–5</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3797" target="_blank" rel="noopener">TWOA-3797</a></td><td>E2E : Internal Transfer letter uses the &quot;All Employment Variations&quot; template, so the new manager is missing, new-hire wording is used and placeholders are left unfilled</td><td>Low</td><td>Minor</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>2</td><td>0–2</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3800" target="_blank" rel="noopener">TWOA-3800</a></td><td>Employee Group Changes - Not Integrated</td><td>Low</td><td>Major</td><td>Open</td><td>KPMG fixing</td><td class='n'>2</td><td>0–2</td><td>Soni, Adi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3802" target="_blank" rel="noopener">TWOA-3802</a></td><td>E2E: Process to create position is unassigned for step approval by cost center manager</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>2</td><td>0–2</td><td>Dingal, Aloha Joy T</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3804" target="_blank" rel="noopener">TWOA-3804</a></td><td>E2E: Change Job (Change of Location): letter uses the All Employment Variations template, not Change of Location, and includes the shutdown clause, all other clauses and unfilled placeholders</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>2</td><td>0–2</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3796" target="_blank" rel="noopener">TWOA-3796</a></td><td>E2E: Missing time and leave types in Training Tenant</td><td>Medium</td><td>Major</td><td>Update Tenants</td><td>KPMG fixing</td><td class='n'>2</td><td>0–2</td><td>Leydon, Brock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3803" target="_blank" rel="noopener">TWOA-3803</a></td><td>E2E: Change Job (Multi-Changes / Other) accepts a cost centre that differs from the position&#x27;s cost centre, with no error</td><td>Medium</td><td>Major</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>2</td><td>0–2</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3805" target="_blank" rel="noopener">TWOA-3805</a></td><td>E2E: Unable to find a Learning Trainer to associate a survey to a course</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>K, Mathiyalagan</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3806" target="_blank" rel="noopener">TWOA-3806</a></td><td>E2E: Clarification Required: Union Information Not Available During &quot;Request Compensation Change&quot; Step When Assigning Collective Agreement</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Chandak, Riyashi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3807" target="_blank" rel="noopener">TWOA-3807</a></td><td>E2E: Security Role &quot;Pouwhakahaere Whanake (Supervisory)&quot; Not Available in Tenant</td><td>Low</td><td>Minor</td><td>Deferred</td><td>Parked (Deferred)</td><td class='n'>1</td><td>0–2</td><td>Chandak, Riyashi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3808" target="_blank" rel="noopener">TWOA-3808</a></td><td>E2E: Bereavement Leave - Manager To Do Step Generated to Enter Hours Despite Leave Already Being Approved</td><td>Low</td><td>Minor</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Chandak, Riyashi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3810" target="_blank" rel="noopener">TWOA-3810</a></td><td>E2E: Data Mismatch Between Configured Location Hierarchy and Extracted Region Mapping</td><td>Low</td><td>Minor</td><td>Retest</td><td>Testers retesting</td><td class='n'>1</td><td>0–2</td><td>Chandak, Riyashi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3811" target="_blank" rel="noopener">TWOA-3811</a></td><td>E2E: HR Partner and HR Specialists are not receiving resignation approval tasks in their Workday inboxes when a Kaimahi initiates resignation through Employee as Self.</td><td>Low</td><td>Major</td><td>Open</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3812" target="_blank" rel="noopener">TWOA-3812</a></td><td>E2E: Manager Able to View Questionnaire Results for Internal Candidates</td><td>Low</td><td>Minor</td><td>Retest</td><td>Testers retesting</td><td class='n'>1</td><td>0–2</td><td>Chandak, Riyashi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3813" target="_blank" rel="noopener">TWOA-3813</a></td><td>E2E: Assign Costing Allocation: no TWoA/NZ earnings are available, so the HR Partner can&#x27;t create an earning-level costing allocation</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Leydon, Brock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3821" target="_blank" rel="noopener">TWOA-3821</a></td><td>E2E: Change Job accepts an FTE that differs from the position restrictions, with no error</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Kumari, Shivani</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3819" target="_blank" rel="noopener">TWOA-3819</a></td><td>E2E: Examiner, Invigilator and Interlocutor (EX1, IV1, IN1) not offered to Dynaspeak Kaimahi in Enter Time</td><td>Medium</td><td>Major</td><td>Retest</td><td>Testers retesting</td><td class='n'>1</td><td>0–2</td><td>Lokesh Nirudhoddi</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3820" target="_blank" rel="noopener">TWOA-3820</a></td><td>E2E: Worked Time is offered to casual employees</td><td>Medium</td><td>Major</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Sharief, Shaik</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3822" target="_blank" rel="noopener">TWOA-3822</a></td><td>E2E: Checkmate HR08a: Role is sent as &quot;Cost Center&quot; (the organization type), Department as the cost centre name, and the phone number is missing</td><td>Medium</td><td>Major</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Ngai, James</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3823" target="_blank" rel="noopener">TWOA-3823</a></td><td>E2E: Checkmate HR08b: status updates from Checkmate don&#x27;t reach Workday. Workday stays at &quot;In Progress&quot; after checks are requested and completed</td><td>Medium</td><td>Major</td><td>In Progress</td><td>KPMG fixing</td><td class='n'>1</td><td>0–2</td><td>Ferris Gleeson</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3824" target="_blank" rel="noopener">TWOA-3824</a></td><td>E2E: Manager Unable to Initiate Transfer, Promote or Change Job Business Process</td><td>Low</td><td>Minor</td><td>Open</td><td>KPMG fixing</td><td class='n'>0</td><td>0–2</td><td>Leydon, Brock</td><td>E2E-R9</td></tr><tr><td><a href="https://gate-pd232.atlassian.net/browse/TWOA-3825" target="_blank" rel="noopener">TWOA-3825</a></td><td>E2E: Kaimahi Terminated Before Completion of Termination Notification To-Do Task</td><td>Low</td><td>Major</td><td>Open</td><td>KPMG fixing</td><td class='n'>0</td><td>0–2</td><td>Leydon, Brock</td><td>E2E-R9</td></tr>
+      </tbody>
+    </table>
+
+    <p class="footer">
+      Generated 16 Dec 2026 06:26 NZDT · profile kpmg-atlassian-dependencies ·
+      JQL: project = TWOA AND issuetype = Defect AND status not in (Closed, Rejected) ORDER BY created ASC · then filtered to labels starting with E2E- ·
+      Failed retest = changelog transition Retest → Reopened
+    </p>
+  </div>
+</body>
+</html>
