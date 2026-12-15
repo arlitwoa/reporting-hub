@@ -7,12 +7,21 @@ from typing import Any
 from artifact.atlassian import AtlassianAdapter
 
 
-def search_all(adapter: AtlassianAdapter, jql: str, fields: list[str]) -> list[dict]:
+def search_all(
+    adapter: AtlassianAdapter,
+    jql: str,
+    fields: list[str],
+    *,
+    expand: str | None = None,
+    page_size: int = 100,
+) -> list[dict]:
     """Paginate Jira POST /rest/api/3/search/jql until all issues are collected."""
     issues: list[dict] = []
     token: str | None = None
     while True:
-        body: dict[str, Any] = {"jql": jql, "maxResults": 100, "fields": fields}
+        body: dict[str, Any] = {"jql": jql, "maxResults": page_size, "fields": fields}
+        if expand:
+            body["expand"] = expand
         if token:
             body["nextPageToken"] = token
         data = adapter.http.post_json("/rest/api/3/search/jql", body=body)

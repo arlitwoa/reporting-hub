@@ -8,7 +8,7 @@ cd "$ROOT"
 
 PY="${PYTHON:-python}"
 
-STAGES=("quarterly" "sef" "sefk" "delivery-health" "site-index")
+STAGES=("quarterly" "sef" "sefk" "kpmg-e2e-defects" "delivery-health" "site-index")
 SELECTED_STAGES=()
 EXTRA_ARGS=()
 PREFLIGHT_ONLY=0
@@ -27,6 +27,7 @@ Available stages:
 	quarterly
 	sef
 	sefk
+	kpmg-e2e-defects
 	delivery-health
 	site-index
 EOF
@@ -112,6 +113,16 @@ for stage in "${SELECTED_STAGES[@]}"; do
 				exit 1
 			}
 			;;
+		kpmg-e2e-defects)
+			[[ -f scripts/sefk/build_e2e_defect_aging.py ]] || {
+				echo "Missing file: scripts/sefk/build_e2e_defect_aging.py" >&2
+				exit 1
+			}
+			[[ -f config/profiles/kpmg-atlassian-dependencies.template.json ]] || {
+				echo "Missing file: config/profiles/kpmg-atlassian-dependencies.template.json" >&2
+				exit 1
+			}
+			;;
 		delivery-health)
 			[[ -f scripts/refresh_delivery_health_pages.sh ]] || {
 				echo "Missing file: scripts/refresh_delivery_health_pages.sh" >&2
@@ -152,6 +163,9 @@ for stage in "${SELECTED_STAGES[@]}"; do
 			"$PY" scripts/sefk/build_sefk_testlet_burndown.py --write --test-type "System Integration" --bounds-issue SEFK-1216 --platform azure-integration-services
 			"$PY" scripts/sefk/build_sefk_testlet_burndown.py --write --test-type "System Integration" --bounds-issue SEFK-1216 --platform workday --include-all-engine-versions --output docs/sefk/system-integration-workday-testlet-burndown.html
 			"$PY" scripts/sefk/build_sefk_testlet_burndown.py --write --test-type "End to End" --bounds-issue SEFK-1231
+			;;
+		kpmg-e2e-defects)
+			"$PY" scripts/sefk/build_e2e_defect_aging.py --write
 			;;
 		delivery-health)
 			bash scripts/refresh_delivery_health_pages.sh "${EXTRA_ARGS[@]}"

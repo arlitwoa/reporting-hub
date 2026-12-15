@@ -1,0 +1,23 @@
+{
+  "name": "KPMG Dependencies OAuth",
+  "service": "atlassian",
+  "credentialKey": "kpmg-atlassian",
+  "credentialProvider": "local",
+  "approvedJiraProjects": [
+    "TWOA"
+  ],
+  "approvedConfluenceSpaces": [],
+  "defaultIssueLimit": 100,
+  "defaultPageLimit": 10,
+  "roleEnforcement": false,
+  "programmeExtension": "twoa_programme",
+  "allowJiraWrites": false,
+  "allowConfluenceWrites": false,
+  "allowHygieneWrites": false,
+  "allowStoryContextWrites": false,
+  "approvedWritableIssueTypes": [],
+  "approvedHygieneIssueTypes": [],
+  "issueTypeMap": {},
+  "fieldAliases": {},
+  "notes": "Read-only KPMG gate-pd232 profile for TWOA Defect reports (E2E aging). OAuth via credentialKey kpmg-atlassian."
+}

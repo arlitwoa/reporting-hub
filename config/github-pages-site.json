@@ -85,6 +85,11 @@
           "href": "sefk/end-to-end-testlet-burndown.html",
           "title": "End to End | End to End | Testlet Burndown",
           "description": "SEFK End to End Testlets against the SEFK-1231 delivery window"
+        },
+        {
+          "href": "sefk/e2e-defect-aging.html",
+          "title": "End to End | Defect Aging",
+          "description": "KPMG TWOA open Defects labelled E2E-* — working-day age, ownership, failed retest"
         }
       ]
     },

@@ -63,6 +63,7 @@ jobs:
           mkdir -p config/profiles
           cp config/profiles/atlassian.template.json config/profiles/atlassian.json
           cp config/profiles/twoa-programme.template.json config/profiles/twoa-programme.json
+          cp config/profiles/kpmg-atlassian-dependencies.template.json config/profiles/kpmg-atlassian-dependencies.json
           printf '%s' "$ARTIFACT_CREDENTIALS_JSON" > /tmp/credentials.local.json
 
       # Jira changelog / credit-ledger caches. Entries are keyed on each issue's Jira
@@ -102,6 +103,15 @@ jobs:
           ARTIFACT_LOCAL_CREDENTIALS: /tmp/credentials.local.json
           ARTIFACT_USER_EMAIL: ${{ secrets.ARTIFACT_USER_EMAIL }}
         run: bash scripts/refresh_github_pages_reports.sh --stage sefk
+
+      - name: Refresh KPMG E2E defect aging
+        env:
+          ARTIFACT_PROGRAMME_REGISTRY: ${{ github.workspace }}/config/programme-registry.json
+          ARTIFACT_PROFILES_DIR: ${{ github.workspace }}/config/profiles
+          ARTIFACT_ROLE_REGISTRY: ${{ github.workspace }}/config/role-registry.json
+          ARTIFACT_LOCAL_CREDENTIALS: /tmp/credentials.local.json
+          ARTIFACT_USER_EMAIL: ${{ secrets.ARTIFACT_USER_EMAIL }}
+        run: bash scripts/refresh_github_pages_reports.sh --stage kpmg-e2e-defects
 
       - name: Refresh delivery health snapshots
         env:
