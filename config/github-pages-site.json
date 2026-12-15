@@ -89,7 +89,7 @@
         {
           "href": "sefk/e2e-defect-aging.html",
           "title": "End to End | Defect Aging",
-          "description": "KPMG TWOA open Defects labelled E2E-* — working-day age, ownership, failed retest"
+          "description": "KPMG TWOA Defects labelled E2E-* (incl. Closed/Rejected) — working-day age, ownership, failed retest"
         }
       ]
     },

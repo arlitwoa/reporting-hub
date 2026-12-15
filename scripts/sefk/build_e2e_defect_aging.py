@@ -145,9 +145,24 @@ def ownership_bucket(status: str) -> str:
         return "KPMG fixing"
     if status in PARKED_STATUSES:
         return "Parked (Deferred)"
-    if status in CLOSED_STATUSES:
+    if status == "Closed":
         return "Closed"
+    if status == "Rejected":
+        return "Rejected"
     return f"Other ({status})"
+
+
+def age_end_date(
+    status: str,
+    *,
+    as_of: date,
+    resolution: date | None,
+    updated: date | None,
+) -> date:
+    """Open items age to as-of; Closed/Rejected age to resolution (fallback updated)."""
+    if status in CLOSED_STATUSES:
+        return resolution or updated or as_of
+    return as_of
 
 
 def issue_link(base: str, key: str) -> str:
@@ -211,11 +226,7 @@ def main() -> int:
         base = "https://gate-pd232.atlassian.net"
 
     as_of = datetime.now(NZ_TZ).date()
-    jql = (
-        "project = TWOA AND issuetype = Defect "
-        "AND status not in (Closed, Rejected) "
-        "ORDER BY created ASC"
-    )
+    jql = "project = TWOA AND issuetype = Defect ORDER BY created ASC"
     fields = [
         "summary",
         "status",
@@ -223,6 +234,7 @@ def main() -> int:
         "labels",
         "created",
         "updated",
+        "resolutiondate",
         "assignee",
         SEVERITY_FIELD,
     ]
@@ -242,7 +254,17 @@ def main() -> int:
         severity = normalize_text(fields_data.get(SEVERITY_FIELD), "Unspecified")
         created = parse_jira_datetime(fields_data.get("created"))
         created_d = nz_date(created) or as_of
-        age_wd = working_days_between(created_d, as_of)
+        resolution_d = nz_date(parse_jira_datetime(fields_data.get("resolutiondate")))
+        updated_d = nz_date(parse_jira_datetime(fields_data.get("updated")))
+        end_d = age_end_date(
+            status, as_of=as_of, resolution=resolution_d, updated=updated_d
+        )
+        age_wd = working_days_between(created_d, end_d)
+        age_basis = (
+            "to resolution"
+            if status in CLOSED_STATUSES
+            else "still open"
+        )
         fails = failed_retest_count(issue)
         labels = e2e_labels(fields_data.get("labels") or [])
         rows.append(
@@ -257,6 +279,7 @@ def main() -> int:
                 ),
                 "owner": ownership_bucket(status),
                 "age_wd": age_wd,
+                "age_basis": age_basis,
                 "band": age_band(age_wd),
                 "failed_retest": fails,
                 "labels": labels,
@@ -266,6 +289,9 @@ def main() -> int:
 
     active = [r for r in rows if r["owner"] in {"KPMG fixing", "Testers retesting"}]
     parked = [r for r in rows if r["owner"] == "Parked (Deferred)"]
+    closed = [r for r in rows if r["owner"] == "Closed"]
+    rejected = [r for r in rows if r["owner"] == "Rejected"]
+    open_like = [r for r in rows if r["owner"] not in {"Closed", "Rejected"}]
     band_labels = [label for label, _ in AGE_BANDS]
 
     priority_order = ["Highest", "High", "Medium", "Low", "Lowest", "Unspecified"]
@@ -315,6 +341,7 @@ def main() -> int:
             f"<td>{html.escape(r['owner'])}</td>"
             f"<td class='n'>{r['age_wd']}</td>"
             f"<td>{html.escape(r['band'])}</td>"
+            f"<td>{html.escape(r['age_basis'])}</td>"
             f"<td>{html.escape(r['assignee'])}</td>"
             f"<td>{html.escape(', '.join(r['labels']))}</td>"
             "</tr>"
@@ -422,12 +449,17 @@ def main() -> int:
       Project <strong>TWOA</strong> on gate-pd232 · issue type <strong>Defect</strong> ·
       labels matching <strong>E2E-*</strong> ({html.escape(', '.join(label_set) or 'none')}) ·
       as of <strong>{html.escape(as_of.isoformat())}</strong> NZ ·
-      age = weekdays since created (weekends excluded; public holidays not applied)
+      includes Closed and Rejected ·
+      age = weekdays from created to as-of (still open) or to resolution (Closed/Rejected);
+      weekends excluded; public holidays not applied
     </p>
 
     <section class="meta">
-      <article class="card"><div class="k">Open (excl. Closed/Rejected)</div><div class="v">{len(rows)}</div></article>
+      <article class="card"><div class="k">All E2E Defects</div><div class="v">{len(rows)}</div></article>
+      <article class="card"><div class="k">Still open</div><div class="v">{len(open_like)}</div></article>
       <article class="card"><div class="k">Active (Fixing + Retest)</div><div class="v">{len(active)}</div></article>
+      <article class="card"><div class="k">Closed</div><div class="v">{len(closed)}</div></article>
+      <article class="card"><div class="k">Rejected</div><div class="v">{len(rejected)}</div></article>
       <article class="card"><div class="k">Priority High (active)</div><div class="v">{high_open}</div></article>
       <article class="card"><div class="k">In Retest</div><div class="v">{in_retest}</div></article>
       <article class="card"><div class="k">Currently Reopened</div><div class="v">{currently_reopened}</div></article>
@@ -440,11 +472,11 @@ def main() -> int:
     <h2>Ownership</h2>
     <p class="note">
       KPMG fixing = Open, In Progress, Reopened, Update Tenants, Validate Master Tenant ·
-      Testers retesting = Retest · Parked = Deferred
+      Testers retesting = Retest · Parked = Deferred · Closed / Rejected included
     </p>
     <section class="meta">{owner_cards}</section>
 
-    <h2>Aging heatmaps (active only)</h2>
+    <h2>Aging heatmaps (active only — still open in Fixing or Retest)</h2>
     <div class="grid-2">
       <div>
         <h2 style="margin-top:0">By Priority</h2>
@@ -465,12 +497,12 @@ def main() -> int:
       <thead>
         <tr>
           <th>Key</th><th>Summary</th><th>Priority</th><th>Severity</th>
-          <th>Status</th><th>Owner</th><th>Age WD</th><th>Band</th>
+          <th>Status</th><th>Owner</th><th>Age WD</th><th>Band</th><th>Age basis</th>
           <th>Assignee</th><th>E2E labels</th>
         </tr>
       </thead>
       <tbody>
-        {''.join(table_body) if table_body else '<tr><td colspan="10">No matching defects.</td></tr>'}
+        {''.join(table_body) if table_body else '<tr><td colspan="11">No matching defects.</td></tr>'}
       </tbody>
     </table>
 
@@ -485,7 +517,8 @@ def main() -> int:
 """
 
     summary = (
-        f"rows={len(rows)} active={len(active)} parked={len(parked)} "
+        f"rows={len(rows)} open={len(open_like)} active={len(active)} "
+        f"closed={len(closed)} rejected={len(rejected)} parked={len(parked)} "
         f"ever_failed={ever_failed} fail_events={fail_events}"
     )
     if not args.write:
