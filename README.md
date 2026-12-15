@@ -19,7 +19,7 @@ Report URLs are unchanged for stability (e.g. `/quarter/`, `/sprint-health/`, `/
 
 ## Dependency version policy
 
-This repo intentionally pins Artifact core to one tested release version (`0.2.1`) across runtime metadata, local setup guidance, and CI.
+This repo intentionally pins Artifact core to one tested release version (`0.2.7`) across runtime metadata, local setup guidance, and CI.
 
 When upgrading Artifact core, update all of the following in one change:
 
@@ -40,8 +40,8 @@ pip install -e C:\development\reporting-hub
 
 ```powershell
 $env:GH_TOKEN = "<PAT with repo read on barlconz/artifact-core>"
-gh release download v0.2.1 --repo barlconz/artifact-core --pattern "barlconz_artifact_core-0.2.1-py3-none-any.whl" --dir $env:TEMP
-pip install "$env:TEMP\barlconz_artifact_core-0.2.1-py3-none-any.whl"
+gh release download v0.2.7 --repo barlconz/artifact-core --pattern "barlconz_artifact_core-0.2.7-py3-none-any.whl" --dir $env:TEMP
+pip install "$env:TEMP\barlconz_artifact_core-0.2.7-py3-none-any.whl"
 pip install -e C:\development\reporting-hub
 ```
 
@@ -171,7 +171,7 @@ Open PRs against **`main`** in the GitHub UI if `gh pr create` fails with the TW
 | `ARTIFACT_CORE_PAT` | Read **repo** on `barlconz/artifact-core` (download release wheel) |
 | `ARTIFACT_USER_EMAIL` | Optional attribution |
 
-CI installs the **v0.2.1 release wheel** from `barlconz/artifact-core` — no git checkout.
+CI installs the **v0.2.7 release wheel** from `barlconz/artifact-core` — no git checkout.
 
 ## GitHub Actions
 
